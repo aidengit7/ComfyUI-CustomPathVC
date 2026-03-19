@@ -18,15 +18,30 @@ except ImportError:
 # ---------------------------------------------------------------------------
 
 def _find_ffmpeg():
-    """Locate ffmpeg: check VHS utils first, then PATH."""
+    """
+    Locate ffmpeg using (in order of preference):
+      1. imageio-ffmpeg bundled binary  (installed via requirements.txt)
+      2. ComfyUI-VideoHelperSuite bundled binary
+      3. System PATH
+    Returns None if ffmpeg cannot be found anywhere.
+    """
+    try:
+        import imageio_ffmpeg
+        path = imageio_ffmpeg.get_ffmpeg_exe()
+        if path and os.path.isfile(path):
+            return path
+    except Exception:
+        pass
+
     try:
         from videohelpersuite.utils import ffmpeg_path as vhs_ffmpeg
         if vhs_ffmpeg and os.path.isfile(vhs_ffmpeg):
             return vhs_ffmpeg
-    except ImportError:
+    except Exception:
         pass
+
     found = shutil.which("ffmpeg")
-    return found if found else "ffmpeg"
+    return found if found else None
 
 
 FFMPEG_PATH = _find_ffmpeg()
@@ -213,6 +228,15 @@ class VideoCombineCustomPath:
     # ------------------------------------------------------------------
 
     def _save_ffmpeg(self, frames, output_path, frame_rate, codec, pbar):
+        if FFMPEG_PATH is None:
+            raise RuntimeError(
+                "FFmpeg was not found.\n\n"
+                "To fix this, either:\n"
+                "  1. Reinstall this node via ComfyUI Manager so that 'imageio-ffmpeg' is installed automatically.\n"
+                "  2. Or install FFmpeg manually and make sure it is in your system PATH.\n\n"
+                "Alternatively, switch the 'format' input to 'image/gif' or 'image/webp' which do not require FFmpeg."
+            )
+
         first = _tensor_to_uint8(frames[0])
         h, w = first.shape[:2]
         # Codecs require even dimensions
