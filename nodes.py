@@ -12,6 +12,9 @@ try:
 except ImportError:
     HAS_PROGRESS = False
 
+import sys
+print(f"[CustomPathVC] Using Python: {sys.executable}")
+
 
 # ---------------------------------------------------------------------------
 # FFmpeg discovery
@@ -45,6 +48,7 @@ def _find_ffmpeg():
 
 
 FFMPEG_PATH = _find_ffmpeg()
+print(f"[CustomPathVC] FFmpeg path: {FFMPEG_PATH}")
 
 # ---------------------------------------------------------------------------
 # Helpers
